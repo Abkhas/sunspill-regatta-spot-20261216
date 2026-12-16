@@ -19,83 +19,254 @@ function variantFor(diff, driftPhase) {
   return v;
 }
 
-function paintSky(ctx, w, h) {
-  const g = ctx.createLinearGradient(0, 0, 0, h * 0.62);
-  g.addColorStop(0, '#8fd8f2'); g.addColorStop(0.55, '#cdeffd'); g.addColorStop(1, '#ffe9b8');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  // distant small balloons, festival traffic in every sky quadrant
-  const spots = [[196, 118, '#f28c28'], [330, 150, '#3fae5a'], [452, 168, '#8b4fc4'], [36, 64, '#2c7fd4'], [262, 96, '#e8452c']];
-  for (const [x, y, c] of spots) {
-    ctx.fillStyle = c;
-    ctx.beginPath(); ctx.ellipse(x, y, 13, 16, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = CREAM; ctx.fillRect(x - 3, y - 16, 6, 32);
-    ctx.fillStyle = '#8a5a2b'; ctx.fillRect(x - 5, y + 20, 10, 7);
-    ctx.strokeStyle = 'rgba(90,60,30,.7)'; ctx.beginPath();
-    ctx.moveTo(x - 8, y + 12); ctx.lineTo(x - 5, y + 20);
-    ctx.moveTo(x + 8, y + 12); ctx.lineTo(x + 5, y + 20); ctx.stroke();
+// --- backdrop density helpers (identical on both twins: scenery, never a
+// claimed difference kind; all positions are fixed formulas, no randomness,
+// so Vex's twin can never differ in the backdrop) ---
+function miniBalloon(ctx, x, y, s, c) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.beginPath(); ctx.ellipse(0, 0, 17, 21, 0, 0, 7); ctx.clip();
+  ctx.fillStyle = c; ctx.fillRect(-18, -22, 36, 44);
+  ctx.fillStyle = CREAM;
+  ctx.fillRect(-13, -22, 6, 44); ctx.fillRect(-3, -22, 6, 44); ctx.fillRect(7, -22, 6, 44);
+  ctx.fillStyle = 'rgba(255,255,255,.4)';
+  ctx.beginPath(); ctx.ellipse(-7, -9, 5, 10, -0.4, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(90,55,20,.85)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.ellipse(0, 0, 17, 21, 0, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-10, 17); ctx.lineTo(-5, 27); ctx.moveTo(10, 17); ctx.lineTo(5, 27); ctx.stroke();
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-6, 27, 12, 8);
+  ctx.fillStyle = c; ctx.fillRect(-6, 27, 12, 3);
+  ctx.restore();
+}
+
+function cloudBank(ctx, x, y, s, tint) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = tint;
+  for (const [cx, cy, r] of [[-34, 6, 15], [-16, -4, 20], [4, -8, 23], [24, -2, 18], [40, 7, 13]]) {
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
   }
-  // birds
-  ctx.strokeStyle = '#33506b'; ctx.lineWidth = 2;
-  for (const [x, y] of [[160, 40], [186, 52], [404, 36], [64, 128]]) {
+  ctx.fillRect(-46, 2, 94, 13);
+  ctx.fillStyle = 'rgba(140,190,225,.45)'; ctx.fillRect(-46, 11, 94, 4);
+  ctx.restore();
+}
+
+function bunting(ctx, x0, y0, x1, y1, sag, n, phase) {
+  ctx.strokeStyle = 'rgba(90,55,20,.8)'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + sag, x1, y1); ctx.stroke();
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n;
+    const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * ((x0 + x1) / 2) + t * t * x1;
+    const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * (Math.max(y0, y1) + sag) + t * t * y1;
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x, y + 16); ctx.fill();
+  }
+}
+
+function smallKite(ctx, x, y, s, c, phase) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = 'rgba(60,60,90,.65)'; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(0, 14); ctx.quadraticCurveTo(-14, 38, -26, 58); ctx.stroke();
+  ctx.fillStyle = c;
+  ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(13, 0); ctx.lineTo(0, 17); ctx.lineTo(-13, 0); ctx.fill();
+  ctx.fillStyle = CREAM;
+  ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(13, 0); ctx.lineTo(0, 0); ctx.fill();
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    const bx = -5 - i * 5.5, by = 23 + i * 10;
+    ctx.beginPath(); ctx.moveTo(bx - 5, by); ctx.lineTo(bx + 5, by); ctx.lineTo(bx, by + 6); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function roundTree(ctx, x, y, s, phase) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#6b4423'; ctx.fillRect(-3, 0, 6, 20);
+  const greens = ['#2e8b47', '#3fae5a', '#57b96a', '#2e7d46'];
+  for (const [cx, cy, r] of [[-13, -6, 14], [13, -6, 14], [0, -20, 18], [-7, -13, 13], [8, -14, 13]]) {
+    ctx.fillStyle = greens[(phase + Math.abs(cx)) % 4];
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    ctx.beginPath(); ctx.arc(-14 + ((i * 11 + phase * 3) % 29), -24 + ((i * 7) % 20), 2.6, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function paintSky(ctx, w, h) {
+  const g = ctx.createLinearGradient(0, 0, 0, h * 0.58);
+  g.addColorStop(0, '#4fb9ec'); g.addColorStop(0.45, '#8fd8f2');
+  g.addColorStop(0.8, '#cdeffd'); g.addColorStop(1, '#ffe9b8');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  // layered cloud banks at three depths, every sky quadrant covered
+  cloudBank(ctx, 78, 34, 0.68, 'rgba(255,255,255,.92)');
+  cloudBank(ctx, 268, 24, 0.7, 'rgba(255,240,248,.9)');
+  cloudBank(ctx, 430, 118, 0.64, 'rgba(255,255,255,.9)');
+  cloudBank(ctx, 150, 138, 0.72, 'rgba(255,246,224,.92)');
+  cloudBank(ctx, 338, 168, 0.75, 'rgba(255,255,255,.88)');
+  cloudBank(ctx, 42, 186, 0.7, 'rgba(255,240,248,.88)');
+  cloudBank(ctx, 472, 196, 0.65, 'rgba(255,246,224,.9)');
+  // the regatta fleet: four depth rows of striped balloons, varied scale,
+  // frame-filling top to bottom (backdrop traffic behind the hero objects)
+  const fleet = [
+    [28, 30, 0.55], [96, 22, 0.48], [172, 34, 0.6], [248, 20, 0.5], [330, 30, 0.58], [404, 22, 0.5], [478, 34, 0.55],
+    [58, 82, 0.72], [196, 74, 0.66], [286, 86, 0.78], [392, 74, 0.64], [466, 88, 0.74],
+    [24, 140, 0.9], [176, 128, 0.82], [258, 146, 0.95], [344, 132, 0.84], [478, 146, 0.9],
+    [84, 196, 1.05], [214, 190, 0.98], [318, 200, 1.08], [428, 192, 1.0],
+  ];
+  fleet.forEach(([x, y, s], i) => miniBalloon(ctx, x, y, s, HUES[i % 6]));
+  // regatta bunting strung across the whole sky, three swags
+  bunting(ctx, -6, 6, 172, 2, 34, 9, 0);
+  bunting(ctx, 166, 2, 340, 6, 36, 9, 2);
+  bunting(ctx, 334, 6, 506, 2, 34, 9, 4);
+  bunting(ctx, -6, 104, 150, 118, 30, 8, 3);
+  bunting(ctx, 356, 116, 506, 102, 30, 8, 1);
+  // kites with bow tails in the gaps between balloons
+  smallKite(ctx, 138, 58, 0.9, '#e8452c', 1);
+  smallKite(ctx, 368, 150, 1.0, '#2c7fd4', 3);
+  smallKite(ctx, 52, 222, 0.95, '#f2c230', 5);
+  smallKite(ctx, 452, 232, 0.9, '#8b4fc4', 2);
+  // bird flocks, three chevrons
+  ctx.strokeStyle = '#2b4a63'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  const birds = [[150, 44], [176, 54], [202, 44], [300, 118], [326, 128], [352, 118],
+    [96, 168], [122, 178], [420, 52], [446, 62], [236, 96], [262, 106]];
+  for (const [x, y] of birds) {
     ctx.beginPath(); ctx.arc(x - 6, y, 6, 3.4, 5.8); ctx.arc(x + 6, y, 6, 3.4, 5.8); ctx.stroke();
   }
 }
 
-function paintLand(ctx, w, h) {
-  // hills
-  ctx.fillStyle = '#7cc46a';
-  ctx.beginPath(); ctx.moveTo(0, 206);
-  for (let x = 0; x <= w; x += 50) ctx.quadraticCurveTo(x + 25, 168 + ((x * 7) % 23), x + 50, 200);
-  ctx.lineTo(w, 250); ctx.lineTo(0, 250); ctx.fill();
-  ctx.fillStyle = '#5da653';
-  ctx.beginPath(); ctx.moveTo(0, 232);
-  for (let x = 0; x <= w; x += 62) ctx.quadraticCurveTo(x + 31, 204 + ((x * 5) % 17), x + 62, 228);
-  ctx.lineTo(w, 262); ctx.lineTo(0, 262); ctx.fill();
-  // village rooftops row (backdrop; spire/roof/window objects sit in it)
-  const roofs = ['#c4532e', '#a8432a', '#d4693a', '#b5502f'];
-  for (let i = 0; i < 9; i++) {
-    const x = 8 + i * 56, y = 224 + (i % 3) * 6;
-    ctx.fillStyle = ['#fff1d6', '#ffe3ba', '#f7e8c8'][i % 3];
-    ctx.fillRect(x, y, 44, 30);
-    ctx.fillStyle = roofs[i % 4];
-    ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + 22, y - 16); ctx.lineTo(x + 47, y); ctx.fill();
-    ctx.fillStyle = '#7a4a21';
-    ctx.fillRect(x + 8, y + 10, 8, 10); ctx.fillRect(x + 28, y + 10, 8, 10);
-    ctx.fillRect(x + 18, y + 16, 9, 14);
+function house(ctx, x, y, wdt, hgt, wall, roof, phase) {
+  ctx.fillStyle = wall; ctx.fillRect(x, y, wdt, hgt);
+  ctx.fillStyle = roof;
+  ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x + wdt / 2, y - hgt * 0.42); ctx.lineTo(x + wdt + 3, y); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,40,20,.5)'; ctx.lineWidth = 1.2;
+  for (let r = 1; r <= 2; r++) {
+    const ry = y - (hgt * 0.42 * r) / 3, rw = (wdt / 2 + 3) * (1 - r / 3.4);
+    ctx.beginPath(); ctx.moveTo(x + wdt / 2 - rw, ry); ctx.lineTo(x + wdt / 2 + rw, ry); ctx.stroke();
   }
-  // patchwork fields
-  const fields = ['#f2c230', '#8fd45e', '#e8a13c', '#6fbf73', '#f7d154', '#57a85e'];
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = fields[i];
-    ctx.beginPath();
-    ctx.moveTo(i * 86 - 10, 360); ctx.lineTo(i * 86 + 26, 272);
-    ctx.lineTo(i * 86 + 92, 272); ctx.lineTo(i * 86 + 82, 360); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,70,20,.35)'; ctx.lineWidth = 1;
-    for (let r = 0; r < 4; r++) {
-      ctx.beginPath(); ctx.moveTo(i * 86 + 2 + r * 4, 292 + r * 18);
-      ctx.lineTo(i * 86 + 84 - r * 2, 292 + r * 18); ctx.stroke();
+  ctx.fillStyle = '#b0a090'; ctx.fillRect(x + wdt - 10, y - hgt * 0.34, 6, 12);
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.arc(x + wdt - 6, y - hgt * 0.34 - 5, 4, 0, 7);
+  ctx.arc(x + wdt - 2, y - hgt * 0.34 - 11, 5, 0, 7); ctx.fill();
+  const cols = Math.max(2, Math.round(wdt / 16));
+  for (let cxi = 0; cxi < cols; cxi++) {
+    for (let r = 0; r < 2; r++) {
+      ctx.fillStyle = (cxi + r + phase) % 3 ? '#ffd94d' : '#7ec8e8';
+      ctx.fillRect(x + 5 + cxi * ((wdt - 12) / cols), y + 6 + r * (hgt * 0.34), 8, 10);
+      ctx.strokeStyle = '#7a4a21'; ctx.lineWidth = 1;
+      ctx.strokeRect(x + 5 + cxi * ((wdt - 12) / cols), y + 6 + r * (hgt * 0.34), 8, 10);
     }
   }
-  // river band with sparkle
-  ctx.fillStyle = '#4db6e2';
-  ctx.beginPath(); ctx.moveTo(0, 306);
-  ctx.quadraticCurveTo(160, 292, 320, 304); ctx.quadraticCurveTo(430, 312, 500, 300);
-  ctx.lineTo(500, 322); ctx.quadraticCurveTo(330, 334, 160, 324); ctx.quadraticCurveTo(60, 318, 0, 326);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 12; i++) {
-    const x = 18 + i * 42, y = 308 + (i % 3) * 5;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 16, y); ctx.stroke();
-  }
-  // festival ground strip + crowd
-  ctx.fillStyle = '#f7e3ac'; ctx.fillRect(0, 334, w, 26);
-  for (let i = 0; i < 26; i++) {
-    const x = 12 + i * 19, y = 344 + (i % 2) * 7;
-    ctx.fillStyle = HUES[i % 6];
-    ctx.beginPath(); ctx.arc(x, y - 5, 3.4, 0, 7); ctx.fill();
-    ctx.fillRect(x - 3, y - 2, 6, 8);
+  ctx.fillStyle = '#7a4a21'; ctx.fillRect(x + wdt / 2 - 5, y + hgt - 15, 10, 15);
+  // flower boxes under the windows
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    ctx.beginPath(); ctx.arc(x + 7 + i * ((wdt - 12) / 3.4), y + hgt - 3, 2.8, 0, 7); ctx.fill();
   }
 }
+
+function stall(ctx, x, y, s, c, phase) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#8a5a2b'; ctx.fillRect(-24, 4, 48, 20);
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = i % 2 ? CREAM : c;
+    ctx.beginPath();
+    ctx.moveTo(-28 + i * 9.4, -12); ctx.lineTo(-28 + (i + 1) * 9.4, -12);
+    ctx.lineTo(-24 + (i + 1) * 8, 4); ctx.lineTo(-24 + i * 8, 4); ctx.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    ctx.beginPath(); ctx.arc(-18 + i * 6, 13, 3.6, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = '#6b4423'; ctx.fillRect(-26, -12, 3, 36); ctx.fillRect(23, -12, 3, 36);
+  ctx.restore();
+}
+
+function crowdRow(ctx, y, n, phase, s) {
+  for (let i = 0; i < n; i++) {
+    const x = 10 + i * (480 / (n - 1)) + ((i * 13 + phase * 7) % 7) - 3;
+    const yy = y + ((i * 5 + phase) % 3) * 4;
+    ctx.fillStyle = HUES[(i + phase) % 6];
+    ctx.beginPath(); ctx.arc(x, yy - 6 * s, 3.6 * s, 0, 7); ctx.fill();
+    ctx.fillRect(x - 3.2 * s, yy - 3 * s, 6.4 * s, 9 * s);
+    ctx.fillStyle = '#f2c230';
+    ctx.fillRect(x - 4 * s, yy - 10 * s, 8 * s, 2.4 * s); // festival hat brim
+  }
+}
+
+function paintLand(ctx, w, h) {
+  // raised hills: the village band starts at mid-plate, not a thin strip
+  ctx.fillStyle = '#7cc46a';
+  ctx.beginPath(); ctx.moveTo(0, 196);
+  for (let x = 0; x <= w; x += 50) ctx.quadraticCurveTo(x + 25, 156 + ((x * 7) % 23), x + 50, 188);
+  ctx.lineTo(w, 252); ctx.lineTo(0, 252); ctx.fill();
+  ctx.fillStyle = '#5da653';
+  ctx.beginPath(); ctx.moveTo(0, 222);
+  for (let x = 0; x <= w; x += 62) ctx.quadraticCurveTo(x + 31, 194 + ((x * 5) % 17), x + 62, 218);
+  ctx.lineTo(w, 266); ctx.lineTo(0, 266); ctx.fill();
+  // hilltop trees + distant tents on the ridge
+  roundTree(ctx, 30, 186, 0.8, 1); roundTree(ctx, 150, 176, 0.7, 3);
+  roundTree(ctx, 262, 184, 0.85, 5); roundTree(ctx, 378, 174, 0.72, 2);
+  roundTree(ctx, 484, 184, 0.8, 4);
+  // back village row (smaller, higher) — depth behind the main street
+  const roofs = ['#c4532e', '#a8432a', '#d4693a', '#b5502f', '#8b4fc4', '#2c7fd4'];
+  const walls = ['#fff1d6', '#ffe3ba', '#f7e8c8', '#ffd9c2', '#e8f2ff'];
+  for (let i = 0; i < 11; i++) {
+    house(ctx, 2 + i * 46, 196 + (i % 3) * 5, 38, 30, walls[i % 5], roofs[i % 6], i);
+  }
+  // main street: taller houses, two window rows, trees between
+  for (let i = 0; i < 9; i++) {
+    house(ctx, 4 + i * 56, 232 + (i % 2) * 4, 48, 40, walls[(i + 2) % 5], roofs[(i + 1) % 6], i + 2);
+  }
+  roundTree(ctx, 56, 250, 0.72, 0); roundTree(ctx, 168, 254, 0.78, 2);
+  roundTree(ctx, 278, 248, 0.7, 4); roundTree(ctx, 390, 254, 0.78, 1);
+  roundTree(ctx, 486, 250, 0.7, 3);
+  // market stalls along the street front
+  stall(ctx, 34, 284, 0.8, '#e8452c', 0); stall(ctx, 118, 288, 0.75, '#2c7fd4', 2);
+  stall(ctx, 206, 284, 0.8, '#3fae5a', 4); stall(ctx, 300, 288, 0.75, '#f28c28', 1);
+  stall(ctx, 386, 284, 0.8, '#8b4fc4', 3); stall(ctx, 468, 288, 0.75, '#e8452c', 5);
+  crowdRow(ctx, 306, 32, 1, 0.85);
+  // river / harbour band: sparkle, reeds, moored mini-boats
+  ctx.fillStyle = '#35a8dd';
+  ctx.beginPath(); ctx.moveTo(0, 312);
+  ctx.quadraticCurveTo(160, 305, 320, 312); ctx.quadraticCurveTo(430, 318, 500, 311);
+  ctx.lineTo(500, 336); ctx.quadraticCurveTo(330, 343, 160, 338); ctx.quadraticCurveTo(60, 334, 0, 340);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 16; i++) {
+    const x = 12 + i * 31, y = 317 + (i % 3) * 5;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 15, y); ctx.stroke();
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = 44 + i * 104, y = 329 + (i % 2) * 3;
+    ctx.fillStyle = HUES[i % 6];
+    ctx.beginPath(); ctx.moveTo(x - 17, y); ctx.lineTo(x + 17, y); ctx.lineTo(x + 11, y + 8); ctx.lineTo(x - 11, y + 8); ctx.fill();
+    ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 17); ctx.stroke();
+    ctx.fillStyle = CREAM;
+    ctx.beginPath(); ctx.moveTo(x + 1, y - 16); ctx.lineTo(x + 1, y - 1); ctx.lineTo(x + 13, y - 1); ctx.fill();
+  }
+  ctx.strokeStyle = '#2e7d46'; ctx.lineWidth = 2;
+  for (let i = 0; i < 22; i++) {
+    const x = 8 + i * 23;
+    ctx.beginPath(); ctx.moveTo(x, 340); ctx.quadraticCurveTo(x + 2, 331, x + 5, 325); ctx.stroke();
+  }
+  // festival ground: striped tents + crowd in front, full bottom edge
+  ctx.fillStyle = '#f7e3ac'; ctx.fillRect(0, 338, w, 22);
+  for (let i = 0; i < 6; i++) {
+    const x = 26 + i * 86;
+    ctx.fillStyle = i % 2 ? CREAM : HUES[i % 6];
+    ctx.beginPath(); ctx.moveTo(x - 24, 360); ctx.lineTo(x, 334); ctx.lineTo(x + 24, 360); ctx.fill();
+    ctx.fillStyle = HUES[(i + 3) % 6];
+    ctx.beginPath(); ctx.moveTo(x, 334); ctx.lineTo(x + 24, 360); ctx.lineTo(x + 9, 360); ctx.fill();
+    ctx.fillStyle = '#e8452c';
+    ctx.beginPath(); ctx.moveTo(x, 334); ctx.lineTo(x + 12, 337); ctx.lineTo(x, 341); ctx.fill();
+  }
+  crowdRow(ctx, 357, 36, 3, 0.8);
+}
+
 
 // --- the 16 object painters. Each takes its home + Vex's variant. ---
 const PAINTERS = {

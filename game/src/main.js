@@ -114,28 +114,34 @@ function chip(x, y, w, text, fill, ink = '#2b1c08') {
 }
 
 function drawHeader(skipHeadline) {
+  // dense dark bands like the paid class: teal counter band, red headline
+  // band, bunting along the seam. Numbers/headline unchanged.
   ctx.fillStyle = '#fff3d6'; ctx.fillRect(0, 0, 1024, 640);
-  ctx.fillStyle = '#7a2d12'; ctx.font = '900 15px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText('THE SUNSPILL', 14, 24);
-  ctx.fillStyle = '#9a5a1e'; ctx.font = 'bold 12px system-ui';
-  ctx.fillText('REGATTA', 14, 42);
-  ctx.fillStyle = '#7a2d12'; ctx.font = '900 34px system-ui'; ctx.textAlign = 'center';
-  ctx.fillText(`${fmt(proof.differences)} / ${fmt(proof.differences)} DIFFERENCES PROVEN`, 512, 40);
-  ctx.fillStyle = '#9a5a1e'; ctx.font = 'bold 15px system-ui';
-  ctx.fillText(`${fmt(proof.plates)} PLATES \u00b7 ${proof.kinds} KINDS \u00b7 ${proof.perPlate} PER PLATE \u00b7 VERIFIER OK`, 512, 62);
-  chip(838, 8, 172, `${fmt(S.embers)} EMBERS`, '#ffd94d');
-  chip(838, 38, 172, `STAKE ${S.stake} \u00b7 CHAIN x${S.chain} \u00b7 STREAK x${Math.min(5, S.streak)}`, '#ffc4a3');
-  // headline: the decision + the number + the loss
-  if (skipHeadline) return;
-  ctx.fillStyle = '#8c1d0f'; ctx.font = '900 21px system-ui'; ctx.textAlign = 'center';
+  ctx.fillStyle = '#0f4c5c'; ctx.fillRect(0, 0, 1024, 66);
+  ctx.fillStyle = '#ffe9b8'; ctx.font = '900 19px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('THE SUNSPILL', 14, 28);
+  ctx.fillStyle = '#ffd94d'; ctx.font = '900 15px system-ui';
+  ctx.fillText('REGATTA', 14, 50);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 32px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(`${fmt(proof.differences)} / ${fmt(proof.differences)} DIFFERENCES PROVEN`, 498, 38);
+  ctx.fillStyle = '#ffe9b8'; ctx.font = 'bold 15px system-ui';
+  ctx.fillText(`${fmt(proof.plates)} PLATES \u00b7 ${proof.kinds} KINDS \u00b7 ${proof.perPlate} PER PLATE \u00b7 VERIFIER OK`, 498, 60);
+  chip(856, 6, 154, `${fmt(S.embers)} EMBERS`, '#ffd94d');
+  chip(856, 36, 154, `STAKE ${S.stake} \u00b7 CHAIN x${S.chain} \u00b7 x${Math.min(5, S.streak)}`, '#ffc4a3');
+  if (skipHeadline) {
+    ctx.fillStyle = '#b32318'; ctx.fillRect(0, 66, 1024, 10);
+    return;
+  }
+  ctx.fillStyle = '#b32318'; ctx.fillRect(0, 66, 1024, 32);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 22px system-ui'; ctx.textAlign = 'center';
   const headline = S.stake
     ? `STAKE ${S.stake} ON A CLEAN PLATE \u2014 OR MADAME VEX STEALS THE LAST ${left()}`
     : `HUNT THE LAST ${left()} \u2014 OR MADAME VEX STEALS THE PLATE`;
-  ctx.fillText(headline, 512, 90);
+  ctx.fillText(headline, 512, 88);
 }
 
 function drawLog(x, y, w) {
-  ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#c98f3d'; ctx.lineWidth = 2;
+  ctx.fillStyle = '#fff6e0'; ctx.strokeStyle = '#a86a1e'; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.roundRect(x, y, w, 118, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#7a2d12'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left';
   ctx.fillText(`REGATTA LOG \u00b7 ${S.found.size} FOUND \u00b7 ${left()} LEFT OF 13`, x + 10, y + 20);
@@ -145,7 +151,7 @@ function drawLog(x, y, w) {
     if (row >= 6) break;
     const state = S.found.has(d.slot) ? 'found' : S.stolen.has(d.slot) ? 'stolen' : null;
     if (!state) continue;
-    const ly = y + 37 + row * 12.5;
+    const ly = y + 36 + row * 11.5;
     ctx.fillStyle = state === 'found' ? '#1d7a3a' : '#b03a2e';
     ctx.fillText(`${state === 'found' ? '\u2713' : '\u2717'} ${d.kindLabel}`, x + 10, ly);
     if (state === 'stolen') {
@@ -161,7 +167,7 @@ function drawLog(x, y, w) {
 function drawOptions(x, y) {
   TOOLS.forEach((tool, i) => {
     const ox = x + (i % 2) * 152, oy = y + Math.floor(i / 2) * 62;
-    ctx.fillStyle = i === 3 ? '#ffe3ba' : '#fffaf0';
+    ctx.fillStyle = ['#dff2ff', '#e2f6e4', '#ffe9c9', '#ffe3ba'][i];
     ctx.strokeStyle = '#c98f3d'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.roundRect(ox, oy, 144, 56, 10); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#8c1d0f'; ctx.font = '900 15px system-ui'; ctx.textAlign = 'left';
@@ -185,7 +191,7 @@ function drawForecast(x, y, w) {
 }
 
 function drawVexRace(x, y, w) {
-  ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2;
+  ctx.fillStyle = '#ffe9e2'; ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(x, y, w, 56, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#8c1d0f'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left';
   ctx.fillText(S.frozen > 0 ? `MADAME VEX FROZEN ${Math.ceil(S.frozen)}s` : `MADAME VEX STEALS IN ${Math.ceil(S.stealIn)}s`, x + 10, y + 20);
@@ -207,12 +213,20 @@ function drawFooter() {
 function drawHunt() {
   drawHeader();
   const marks = { found: S.found, stolen: S.stolen, spyglass: S.spyglass, driftPhase: 0.5 };
-  ctx.fillStyle = '#144a75'; ctx.font = '900 13px system-ui'; ctx.textAlign = 'left';
-  ctx.fillText('TRUE DAWN', 14, 108);
-  ctx.fillStyle = '#8c1d0f'; ctx.textAlign = 'right';
-  ctx.fillText('MADAME VEX\u2019S RE-PAINTING', 1010, 108);
-  drawPlate(ctx, 6, 114, plate, 'true', marks);
-  drawPlate(ctx, 518, 114, plate, 'vex', marks);
+  // live-state chips row (derived state, same formula class as paid sheets)
+  chip(14, 100, 232, `${fmt(proof.plates)} PLATES \u00b7 ${proof.kinds} KINDS \u00b7 13 EACH`, '#7a4a21', '#ffe9b8');
+  chip(254, 100, 130, `${left()} LEFT OF 13`, '#1d7a3a', '#ffffff');
+  chip(392, 100, 224, `RIVAL HAS STOLEN ${S.stolen.size} OF 13`, '#c0392b', '#ffffff');
+  chip(624, 100, 196, `${fmt(S.embers)} EMBERS \u00b7 STREAK x${Math.min(5, S.streak)}`, '#f2c230');
+  chip(828, 100, 182, `VEX IN ${Math.ceil(S.stealIn)}s \u00b7 ${Math.ceil(S.clock)}s`, '#2c7fd4', '#ffffff');
+  const PS = 0.96;
+  for (const [px, side] of [[14, 'true'], [522, 'vex']]) {
+    ctx.save(); ctx.translate(px, 130); ctx.scale(PS, PS);
+    drawPlate(ctx, 0, 0, plate, side, marks);
+    ctx.restore();
+  }
+  chip(22, 136, 210, 'TRUE DAWN \u00b7 CLICK EITHER PLATE', '#144a75', '#ffffff');
+  chip(792, 136, 210, 'MADAME VEX\u2019S RE-PAINTING', '#8c1d0f', '#ffffff');
   drawLog(6, 482, 300);
   drawOptions(314, 482);
   drawForecast(622, 482, 392);
@@ -298,8 +312,8 @@ cv.addEventListener('click', (ev) => {
   const rect = cv.getBoundingClientRect();
   const mx = (ev.clientX - rect.left) * (1024 / rect.width);
   const my = (ev.clientY - rect.top) * (640 / rect.height);
-  for (const px of [6, 518]) {
-    const lx = mx - px, ly = my - 114;
+  for (const px of [14, 522]) {
+    const lx = (mx - px) / 0.96, ly = (my - 130) / 0.96;
     if (lx < 0 || lx > PLATE_W || ly < 0 || ly > PLATE_H) continue;
     const hit = plate.diffs.find((d) => !S.found.has(d.slot) && !S.stolen.has(d.slot)
       && Math.hypot(d.x - lx, d.y - ly) < d.r + 9);
